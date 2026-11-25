@@ -503,5 +503,31 @@ rewritten and force-pushed; the pre-rewrite history is kept locally as
 lists next to it. The archive carries `DELETE-AFTER-2026-12-20.md` with the
 exact verification commands, and the three stale `/tmp/opencode/*` worktree
 registrations were removed (their branches and objects are untouched).
+Sweep (done 2026-11-25): `git delete-no-content-branches` deleted 31 local
+branches (`refs/heads` 288 → 257) and removed no worktree, so no
+`node_modules` was lost and no remote ref was touched. Deleted:
+`clones/oqa2/{feature/perlcritic_probitic_escaped_delimiters,master}`,
+`clones/oqa3/feature/125_poo207879_better_api_key_handling_1`,
+`clones/oqa4/master`, `clones/oqa5/master`,
+`dependabot/npm_and_yarn/humanfs/node-0.16.8`,
+`feature/{101_poo200916_filter_by_test_restarts,115_cleanup_variables,120_poo195560_cleanup_storage_wording,127_mcp_read_write_mode_1,132_poo208002_detect_unused_workers_1,143_poo209874_avoid_duplicate_key_bugs_bugid,144_poo210528_upgrade_cpu_llm_model,doc_scenario,fix_asset_test,fix_fontawesome7_1,full_stack,gitignore,mcp,md_checks_2_anchors,only_show_commands,redundant_assets_1,redundant_assets_2,style,users}`,
+`fix/8086-bugs-implicit-test-description`,
+`oqa-155-consolidate-worktree-workflow`, `pr-8114`, `pr8103`, `pr8113-2026`,
+`revert-7963-dependabot/npm_and_yarn/fortawesome/fontawesome-free-7.3.1`.
+Kept: `feature/146_210468_dump_db_tiered_retention`,
+`feature/160_poo210630_verified_results_removal`,
+`feature/170_gh8157_rest_format_hmac` — their worktrees are not clean because
+`refs/stash` (60 entries) is shared by every worktree, so `worktree_is_clean`
+fails for all 11 and worktree pruning is inert in this repository until the
+stashes are dealt with. Verified: `refs/remotes/clones` still 2013, `git fsck
+--connectivity-only` exit 0, `git worktree list` = primary + subrepo + 9
+`oqa-<NNN>-<slug>`, all 31 deleted tips are ancestors of `origin/master`, and
+3 sampled tips pass `git cat-file -e`. `origin/master` advanced mid-sweep
+(`fetch -q origin master` → `fd5da14a1`), which made `feature/170_…` a
+candidate. The tool had listed a nested branch twice — `%(refname:short)`
+renders `refs/heads/clones/oqa2/master` as `heads/clones/oqa2/master` — which
+made `git rev-list` fail on the ref the first delete had removed; fixed in
+`okurz/scripts` as `5d8eeee` with a regression test, gate `make test` (365
+passed, coverage 79.44%).
 Never delete a clone directory; never push.
 ```
