@@ -241,9 +241,10 @@ record both in the plan. Only then decide whether `repair => 1` is ever enabled.
   A+B and scheduling, rebased onto `origin/master` `84135d4eb`) is draft PR
   <https://github.com/os-autoinst/openQA/pull/8158>. Repair is stacked on it as
   `feature/161_poo210630_periodic_results_crosscheck_2` (commit `a75f3e929`),
-  draft PR <https://github.com/okurz/openQA/pull/1>, to be reopened against
-  `master` once the base PR is merged. Task 5 (run on OSD) and any enabling stay
-  out until reviewers agree.
+  draft PR <https://github.com/os-autoinst/openQA/pull/8162>, whose base is the
+  same branch pushed to `origin`, so deleting that branch after the merge
+  retargets it to `master`. Task 5 (run on OSD) and any enabling stay out until
+  reviewers agree.
 
 ## Approvals
 
