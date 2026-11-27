@@ -199,8 +199,14 @@ task done.
 
 | Unit                        | Condition                                            | Verification command                                        | Recorded        |
 | :-------------------------- | :--------------------------------------------------- | :---------------------------------------------------------- | :-------------- |
-| All tasks (branch base)     | PR #8147 merged into `origin/master`                  | `gh pr view 8147 --json state,mergedAt`                     | unmet, 2026-11-21 |
-| Task 3 (candidate selection) | #8147 merge commit is an ancestor of `origin/master`   | `git merge-base --is-ancestor <8147-merge-sha> origin/master` | unmet, 2026-11-21 |
+| All tasks (branch base)     | PR #8147 merged into `origin/master`                  | `gh pr view 8147 --json state,mergedAt`                     | unmet, 2026-11-27 |
+| Task 3 (candidate selection) | #8147 merge commit is an ancestor of `origin/master`   | `git merge-base --is-ancestor <8147-merge-sha> origin/master` | unmet, 2026-11-27 |
+
+Re-verified 2026-11-27: `state=OPEN`, `mergeStateStatus=BLOCKED` (was
+`CLEAN` on 2026-11-21). #8147 had gone `CONFLICTING` against 48 newer master
+commits (PR #8146 dry-run guards, PR #7779 upfront archiving) and was rebased
+onto `789af64c4` on 2026-11-27, so the gate is again only "not yet approved and
+merged", not "needs work from me".
 
 ## Gates
 

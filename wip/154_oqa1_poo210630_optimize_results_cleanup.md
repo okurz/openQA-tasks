@@ -3,7 +3,7 @@
 Context: openQA results and logs cleanup runtime optimization on https://openqa.suse.de/
 Ticket: poo#210630 (oqa1)
 Branch: `feature/154_oqa1_poo210630_optimize_results_cleanup` (rebased onto
-`origin/master` at `0362803c0`), worktree `~/local/os-autoinst/oqa-154-cleanup`,
+`origin/master` at `789af64c4`, rebased 2026-11-27), worktree `~/local/os-autoinst/oqa-154-cleanup`,
 PR https://github.com/os-autoinst/openQA/pull/8147
 Numbering: Prefix `154`; builds on investigation in poo#210483 and poo#197483.
 
@@ -19,13 +19,13 @@ current ones.
 
 | Plan item from v1                                                      | Commit      | State                   |
 | :--------------------------------------------------------------------- | :---------- | :---------------------- |
-| T1 filter already-deleted results + early return in `delete_results`   | `7a33528e1` | done                    |
-| T1 tests (also API semantics, review S2)                               | `7a33528e1` | done                    |
-| T2 fast screenshot-link guard                                          | `09d4cba03` | done                    |
-| T3 skip redundant `UPDATE jobs` (+ review S1 `delete_logs` accounting) | `09d4cba03` | done, benefit was nil |
-| Review extra: `result_size` filter in df-based emergency cleanup       | `b666a5c13` | done                    |
-| Task 4 `dry_run` argument plus stats note                              | `0eff38171` | done                    |
-| Task 5 validation procedure in `docs/Contributing.md`                  | `12fd68b81` | done                    |
+| T1 filter already-deleted results + early return in `delete_results`   | `20a53c0f6` | done                    |
+| T1 tests (also API semantics, review S2)                               | `20a53c0f6` | done                    |
+| T2 fast screenshot-link guard                                          | `aabc29dad` | done                    |
+| T3 skip redundant `UPDATE jobs` (+ review S1 `delete_logs` accounting) | `aabc29dad` | done, benefit was nil |
+| Review extra: `result_size` filter in df-based emergency cleanup       | `7f84e2ae7` | done                    |
+| Task 4 `dry_run` argument plus stats note                              | `80b8d00c5` | done                    |
+| Task 5 validation procedure in `docs/Contributing.md`                  | `c42ba5a6b` | done                    |
 | Task 5 run against a restored dump                                     | —           | done, see below         |
 | T4 fast directory removal                                              | —           | shelved, 0.3% gain     |
 | T5 bulk/batched DB operations                                          | —           | deferred               |
@@ -43,6 +43,45 @@ produced those dead row versions. The guard is kept (it makes the intent
 explicit) and the message of `09d4cba03` was amended accordingly on 2026-11-20
 while rebasing; the anti-join guard from the same commit is the real win and is
 measured.
+
+### Rebase onto master (2026-11-27)
+
+PR #8147 sat `CONFLICTING`/`DIRTY` for seven days against 48 newer master
+commits and was rebased from branch base `0362803c0` onto `789af64c4`. Hashes:
+`7a33528e1`→`20a53c0f6`, `09d4cba03`→`aabc29dad`, `b666a5c13`→`7f84e2ae7`,
+`0eff38171`→`80b8d00c5`, `12fd68b81`→`c42ba5a6b`; messages unchanged, backup at
+`backup/154-pre-rebase-20261127`.
+
+Two upstream changes touched the same code:
+
+- PR #8146 (`295f34894`, plan 121) added the `unless $dry` guards to
+  `delete_results`; the rebase keeps this branch's guards and only inherits
+  upstream's `screenshot_links->delete unless $dry` line.
+- PR #7779 (`1dbabc4a2`, plan 114) restructured `_limit` with upfront archiving
+  and the `cleanup-status.json` round robin. Merged cleanly; the dry-run
+  wiring (threshold bypass, `archive_job_results` skip, no cache write,
+  screenshot cleanup skip, `dry_run_stats` note) still holds.
+
+Diff of the 5 commits before and after the rebase is identical apart from the
+merged upstream guard and one added blank line. Commit 4's gate was re-run on
+the rebased tree: `make tidy` (no changes), `make test-checkstyle` pass, the
+five test files pass twice under `COVERAGE=1` (105 tests), zero uncovered lines
+among the 85 changed `lib` lines via `cover_db/codecov.json`,
+`make test-gitlint` pass. `make check-line-coverage` is not usable for a
+subset run (it reports the whole repository's untested lines), same note as
+plan 161. All other CI checks pass; `webui-docker-compose` fails inside its
+`zypper in` step (`crypto-policies-scripts` 2.1 vs base `crypto-policies` 3.1,
+reproducible on two reruns and independent of this diff), so the PR needs a
+`devel:openQA:Leap:16.1` republish before that check can go green. Resulting PR
+state: `MERGEABLE`/`BLOCKED`, i.e. the missing human approval plus that
+unrelated repo drift.
+
+**Open defect found by the rebase, deliberately not fixed here:** upstream's
+new `_archive_important_jobs_upfront(...)` in `_limit` still runs during a
+dry run, so a `[{dry_run => 1}]` job can move results into the archive for real.
+The rebase-replayed dry run wiring guards every other write. This is a separate
+change on top of master, to be done in its own PR after #8147 lands; the current
+tests pass because no important job qualifies in the dry-run fixture.
 
 ---
 
@@ -288,6 +327,7 @@ logs_bytes, screenshots_bytes})` so a production dry run is auditable.
 | Amend the `09d4cba03` message to drop the refuted no-op update claim                                | okurz    | 2026-11-20 |
 | Fast directory removal only after Task 5 shows filesystem time dominating                           | okurz    | 2026-11-20 |
 | Ship only the measured wins as PR #8147; Tasks 6–8 deferred                                        | okurz    | 2026-11-20 |
+| Rebase #8147 onto `789af64c4`, resolve the conflicts, force-push; fix the dry-run archiving gap separately | okurz    | 2026-11-27 |
 | Parallel group cleanup only after a dry-run OSD validation                                          | pending  | pending    |
 
 Task 5 outcome against the acceptance thresholds: candidate reduction 97.4%
@@ -301,11 +341,11 @@ status section).
 
 | Commit                 | Scope                                         | Verification Command                                                                                                                                                                                       |
 | :--------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Commit 1 `2bd5ed5cb`   | skip jobs with deleted results (done)         | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-df-based-cleanup.t t/api/10-jobgroups.t" && make check-line-coverage && make test-gitlint` |
-| Commit 2 `cd48c3b49`   | skip no-op screenshot/job updates (done)      | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-screenshots.t" && make check-line-coverage && make test-gitlint`                           |
-| Commit 3 `ba3d88a93`   | skip size-0 jobs in df cleanup (done)         | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS=t/42-df-based-cleanup.t && make check-line-coverage && make test-gitlint`                                            |
-| Commit 4 `0eff38171`   | `dry_run` argument and stats note (done)      | `make tidy && make test-checkstyle SKIP_UPDATE_DEPS=1 && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-df-based-cleanup.t t/42-screenshots.t t/14-grutasks.t t/36-job_group_settings.t" && jq uncovered lines per changed file in cover_db/codecov.json && make test-gitlint` |
-| Commit 5 `12fd68b81`   | dump-replay validation procedure in docs (done) | `make test-markdown && SKIP_UPDATE_DEPS=1 make test-checkstyle && make test-gitlint`                                                                                                                       |
+| Commit 1 `20a53c0f6`   | skip jobs with deleted results (done)         | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-df-based-cleanup.t t/api/10-jobgroups.t" && make check-line-coverage && make test-gitlint` |
+| Commit 2 `aabc29dad`   | skip no-op screenshot/job updates (done)      | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-screenshots.t" && make check-line-coverage && make test-gitlint`                           |
+| Commit 3 `7f84e2ae7`   | skip size-0 jobs in df cleanup (done)         | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS=t/42-df-based-cleanup.t && make check-line-coverage && make test-gitlint`                                            |
+| Commit 4 `80b8d00c5`   | `dry_run` argument and stats note (done)      | `make tidy && make test-checkstyle SKIP_UPDATE_DEPS=1 && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-df-based-cleanup.t t/42-screenshots.t t/14-grutasks.t t/36-job_group_settings.t" && jq uncovered lines per changed file in cover_db/codecov.json && make test-gitlint` |
+| Commit 5 `c42ba5a6b`   | dump-replay validation procedure in docs (done) | `make test-markdown && SKIP_UPDATE_DEPS=1 make test-checkstyle && make test-gitlint`                                                                                                                       |
 | Task 5 run (no commit) | execute the procedure against a restored dump (done) | `pg_restore --schema-only` + `--data-only -L whitelist` + per-group candidate diff + statement counts; numbers recorded above                                                                                |
 | Commit 6               | fast directory removal                        | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS=t/10-jobs-results.t && make check-line-coverage && make test-gitlint`                                                |
 | Commit 7               | batched database operations                   | `make tidy && make test-checkstyle && COVERAGE=1 make test-unit-and-integration TESTS="t/10-jobs-results.t t/42-df-based-cleanup.t" && make check-line-coverage && make test-gitlint`                      |
@@ -321,13 +361,16 @@ Continue with execution plan `tasks/154_oqa1_poo210630_optimize_results_cleanup.
 Load skills: `perl-dev`, `testing`, `git-workflow`.
 Worktree: `~/local/os-autoinst/oqa-154-cleanup`, branch
 `feature/154_oqa1_poo210630_optimize_results_cleanup`, rebased onto
-`origin/master` at `0362803c0`, 5 commits, PR
-https://github.com/os-autoinst/openQA/pull/8147 open.
+`origin/master` at `789af64c4` (2026-11-27), 5 commits, PR
+https://github.com/os-autoinst/openQA/pull/8147 open (`MERGEABLE`/`BLOCKED`:
+review-bot approval only, a human approval is missing).
 State: Tasks 1–5 shipped in the PR; Task 6 shelved (filesystem probe: 0.3% gain);
 Tasks 7–8 deferred, Task 9 (user docs) still open.
 Next commit unit: Task 9 (user-facing cleanup documentation, `docs/UsersGuide.md`)
 on top of the PR branch, or a follow-up covering Tasks 7–8 after the PR merged
-and released on OSD.
+and released on OSD. Separate PR after the merge: guard
+`_archive_important_jobs_upfront` behind `!$dry_run` in
+`lib/OpenQA/Task/Job/Limit.pm`.
 Confirm with the user before: (a) running any cleanup in write mode against any
 database, (b) restoring a production dump or accessing OSD, (c) starting
 Tasks 7–8, (d) pushing to or extending the PR.
