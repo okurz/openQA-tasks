@@ -1,5 +1,7 @@
 # 204 — Extended local user management
 
+Ticket: poo#211011
+
 ## Context
 
 Branch: `feature/104_local_user_management`.

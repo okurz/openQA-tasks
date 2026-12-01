@@ -1,5 +1,7 @@
 # 203 — Local user management (auth method `Local`)
 
+Ticket: poo#211011
+
 ## Context
 
 openQA loads an auth provider dynamically from `auth.method` config (`lib/OpenQA/Setup.pm:553-565`): the class
