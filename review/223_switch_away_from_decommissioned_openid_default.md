@@ -1,5 +1,7 @@
 # 223 — Switch away from decommissioned OpenID default
 
+Ticket: poo#211011
+
 ## Context
 
 The openSUSE project announced that the public OpenID provider at
@@ -222,17 +224,22 @@ make test-checkstyle
 
 ## Status & Commits
 
-Implementation completed in worktree `/home/okurz/local/os-autoinst/oqa-223-openid-migration` on branch `feature/223_switch_away_from_decommissioned_openid`:
+Work completed across two decoupled pull requests:
 
-- `b518eb0ba` feat(users): Add password column to user schema
-- `1430834a1` feat(auth): Add bcrypt password hashing helpers
-- `728884cbd` feat(auth): Add Local auth provider plugin
-- `4fd16255d` feat(auth): Add local user registration
-- `8c1ac03fa` feat(auth): Allow local users to change password
-- `6946d29b8` feat(auth): Support local account deletion
-- `f063880e6` feat(admin): Manage local user accounts
-- `88d147aa7` docs(auth): Document local auth provider
-- `8c27d7872` feat(auth): Warn on deprecated OpenID method
-- `129bc51c0` feat(auth): Default to Local authentication method
-- `3ede5ab46` feat(admin): Add script to migrate user auth providers
-- `a6b5d1aa1` docs(auth): Update documentation for Local auth default
+### 1. Targeted Warning PR (Standalone on `origin/master`)
+
+- **PR**: https://github.com/os-autoinst/openQA/pull/8173
+- **Branch**: `feature/warn_decommissioned_openid_provider`
+- **Commit**: `8563873ba` feat(auth): Warn on decommissioned openSUSE OpenID
+- **Summary**: Checks `provider` in `auth_setup` in `OpenQA::WebAPI::Auth::OpenID` and warns on server startup if configured to point to `opensuse.org/openid` (including the default configuration), without alerting on custom private OpenID servers. Documents decommissioning in `docs/Installing.md`.
+
+### 2. Stacked PR (Based on PR #7928)
+
+- **PR**: https://github.com/os-autoinst/openQA/pull/8174 (Draft)
+- **Branch**: `feature/104_local_user_management_2` (stacked on `okurz/feature/104_local_user_management`)
+- **Commits**:
+  - `318255f06` feat(auth): Warn on decommissioned openSUSE OpenID
+  - `8becda7f8` feat(auth): Default to Local authentication method
+  - `174d9b9e9` feat(admin): Add script to migrate user auth providers
+  - `6c94dddf0` docs(auth): Update documentation for Local auth default
+- **Summary**: Switches openQA default authentication to `Local` in `Setup.pm`, `openqa.ini`, and container configurations; adds `script/openqa-migrate-auth-provider` with dry-run and collision detection for migrating existing user records; updates documentation.
