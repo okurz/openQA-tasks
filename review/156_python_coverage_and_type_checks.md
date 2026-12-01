@@ -189,6 +189,38 @@ declared dependencies of the devel package.
 - `--cov-report=xml` plus `coverage.xml` gitignore and codecov wiring.
 - Fatal (non-skipping) ty/vulture targets once the tools are packaged.
 
+## Packaging build (OBS PR workflow)
+
+Added after PR #8171 turned red in the OBS PR workflow (`devel:openQA:GitHub:os-autoinst:openQA:PR-8171`,
+configured by `.obs/workflows.yml`). It builds the PR on `openSUSE_Tumbleweed`, `SLE_15_SP7_Backports`,
+`16.0` and `16.1`, and `%check` runs `make test ... CHECKSTYLE=0`, which includes `test-python-unit`.
+
+Findings (2026-11-27):
+
+- All four targets failed on `tests/test_check_markdown.py: import typer` (`ModuleNotFoundError`):
+  `%test_requires` did not carry `python3-typer`, which the test needs because it imports
+  `tools/check-markdown.py`. The SCM/CI statuses appear as `OBS: openQA - <repo>/x86_64` commit statuses,
+  not as our own checks.
+- `SLE_15_SP7_Backports` builds with Python 3.6.15, pytest 5.4.3 and pytest-mock 2.0.0, so it additionally
+  fails on `from pytest_mock import MockerFixture`. The tests use PEP 604 unions (`str | None`), i.e. they
+  need Python >= 3.10.
+- Dependency availability checked in clean containers (`podman run registry.opensuse.org/opensuse/leap:16.0`
+  and `:16.1`): `python3-typer`, `python3-pytest`, `python3-pytest-cov`, `python3-pytest-mock` all resolve,
+  `python313-typer` provides `python3-typer`, and `from pytest_mock import MockerFixture` works.
+  Leap 15.6 has no `python3-typer`.
+
+Decision: exclude only the new functionality on the versions that cannot support it, in the spec, not by
+repeating an interpreter check in the `Makefile`:
+
+- `dist/rpm/openQA.spec`: `%bcond_with python_tests` for `suse_version <= 1500`, a conditional
+  `BuildRequires: python3-typer`, and `export PYTHON_TESTS=0` in `%check` when the bcond is off.
+- `Makefile`: `PYTHON_TESTS=0` turns `test-python-unit`/`test-python-unit-no-coverage` into a printed skip.
+  CI keeps running the gate on Python 3.13, so the 100% coverage enforcement is unchanged.
+
+`16.0` stayed `blocked` with an empty reason and no build history; treat that as infrastructure until a
+rebuild says otherwise. If SLE 15 SP7 backports need further exclusions beyond the python tests, the next
+step is a separate plan to obsolete that target instead of growing the `%if` maze.
+
 ## Risks
 
 - Task 4 raises the bar for every future Python file under `script/`/`tools/`;

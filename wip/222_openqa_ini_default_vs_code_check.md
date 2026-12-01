@@ -167,19 +167,33 @@ Done on branch `feature/222_ini_defaults_vs_code_check` (worktree
   keys are compared too. Verified to fail on a single mutated commented value.
 - Task 4: `fix(auto_clone): clone jobs exceeding the setup time` — code default
   extended (poo#205908), `%pending_decision` exemption removed so the ini value
-  is compared again, `incomplete_ancestors` follows `NOT_COMPLETE_RESULTS` so
+  is compared again, `incomplete_ancestors` was renamed
+  `not_complete_ancestors` and follows `NOT_COMPLETE_RESULTS` so
   `auto_clone_limit` also bounds setup-timeout restarts (without it the count
   stayed 0 and a job would restart forever), the invalid-regex warning and
-  `docs/Installing.md` mention the new reason class, and two subtests in
-  `t/09-job_clone.t` cover restart and limit (each fails when its code change is
-  reverted).
-- Pre-push review (`/pre-push-review model=deepseek`) ran six rounds and ended
+  `docs/Installing.md` mention the new reason class and the fresh-budget rule,
+  and two subtests in `t/09-job_clone.t` cover restart and limit via a shared
+  `create_clone_chain` helper (each fails when its code change is reverted).
+- Pre-push review (`/pre-push-review model=deepseek`) ran eight rounds and ended
   without open blocker/should-fix items; remaining notes: `[test_preset example]`
   stays section-skipped in the test although its documented value now matches.
   Commit 4 carries the poo#205908 `Related issue:` trailer.
 - `make check-line-coverage` cannot pass on a targeted `TESTS=t/config.t` run; no
   `lib/` line changes, and `t/config.t` itself has no uncovered line in
   `cover_db/codecov.json`.
+
+## Published
+
+- Ticket: https://progress.opensuse.org/issues/210981 (feature, Feedback, okurz,
+  parent epic #177886 "[epic] videos, tutorials, documentation")
+- PR 1: https://github.com/os-autoinst/openQA/pull/8170 — commits 1-4, base `master`
+- PR 2 (stacked, draft): https://github.com/os-autoinst/openQA/pull/8172 — adds
+  `test(config): compare the remaining documented keys`: `[test_preset example]`
+  (documents `needles_dir`, `settings`) and `[misc_limits] mcp_max_result_size`
+  are compared now. Open against `master` because GitHub cannot use a fork branch
+  as base; rebase onto `master` once #8170 has merged.
+- Open: the first three commits carry no `Related issue:` trailer although
+  poo#210981 now exists; adding it needs a force-push of #8170.
 
 ## Session starter
 

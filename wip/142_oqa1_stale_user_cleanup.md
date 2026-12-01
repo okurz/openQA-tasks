@@ -167,3 +167,33 @@ Branch: `feature/142_oqa1_stale_user_cleanup` based on `origin/master`.
 Commit unit: Start with Task 1 (Core model: revoke `is_admin` and `is_operator` upon `anonymize()` in `lib/OpenQA/Schema/Result/Users.pm`).
 Confirm with user before executing any `--apply` or live modification on production instances.
 ```
+
+---
+
+## Review follow-up (PR #8085, head 3171237)
+
+Two bot reviews and one maintainer review requested changes. Applied in the worktree
+`~/local/worktrees/os-autoinst-openQA-8085` on branch `feature/142_oqa1_stale_user_cleanup_cli`:
+
+- `aab6af7` fix(api): one grouped `ApiKeys` query instead of a count per user, compared against SQL `now()`.
+- `47f1240` fix(cli): LDAP filter escaping (RFC 4515) and Geekos URL quoting; entry without `suseudbenabled` and a
+  failing/missing `ldapsearch` are `error` instead of `stale`; `--max-stale-percent` (default 50) aborts before
+  deprovisioning when the result is implausible; failed deprovisions report `failed`, include stderr and exit 1;
+  `active_api_keys_count` required; JSON `dry_run` bool; no-op `--dry-run` dropped.
+- `c15a4cf` test(python): `make test-python` wired into `test-checkstyle-standalone`, `python3-pytest` declared.
+- `3171237` fix(packaging): audit units follow `%if %{with python_scripts}` (macro, `%files`, `%install` removal),
+  `openQA-python-scripts` recommends `openldap2-client`, unit documents the required admin API key.
+
+Not part of this PR: Task 1 (revoke `is_admin`/`is_operator` in `anonymize()`) and Task 3 (Minion task) from the
+task breakdown, and no documentation task (Task 4).
+
+## Blocked
+
+Two review questions need a maintainer decision, both outside the code changes above:
+
+- Scope: Martchus asked whether the script belongs in `os-autoinst/scripts` instead of this repository.
+  Read-only check: `gh api repos/os-autoinst/openQA/pulls/8085/reviews --jq '.[] | select(.id==5979168270) | .body'`
+  — recorded 2026-11-27.
+- Unattended deprovisioning of privileged accounts: `--exclude` matches names, while admin/operator status is a
+  database flag, so the weekly `--apply` anonymizes privileged stale accounts. Read-only check:
+  `grep -n "is_admin\|is_operator" script/openqa-audit-stale-users` — recorded 2026-11-27.

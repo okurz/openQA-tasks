@@ -194,3 +194,17 @@ Verification:
   against an unscaled helper). Full UI suite with coverage: 41 files, 980
   tests PASS, both new executable lines in SeleniumTest.pm covered (28× and
   26×), all 6 new test lines covered.
+
+## Review follow-up (PR #7991, head `4edc270de`)
+
+`test(audit): Cover ID tiebreak of server-side tables` pins the `me.id`
+tiebreak of `ServerSideDataTable` that `7f674c8841` made direction-dependent:
+`t/41-audit-log.t` sets one `t_created` for all events, requests the ajax
+endpoint with `order[0][column]=1` ascending and descending and asserts the
+returned ids. It fails against `43a39e23d:lib/OpenQA/WebAPI/ServerSideDataTable.pm`
+and passes on the branch. `refactor(webapi): Read the primary sort direction
+once` and `test(ui): Assert the rescheduled ISO rows in the product log` answer
+the non-blocking notes of the same review.
+
+Gate: `make test-unit-and-integration TESTS="t/41-audit-log.t t/ui/17-product-log.t t/ui/23-audit-log.t"`
+plus `COVERAGE=1` and `make test-gitlint`.

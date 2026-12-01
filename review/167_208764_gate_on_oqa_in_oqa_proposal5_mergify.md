@@ -36,3 +36,13 @@ Shift the safety gate to the PR phase. Run `openqa-in-openQA` tests on every PR 
 - Update `docs/Contributing.md` to document the new `openqa-in-openqa` CI check and Mergify auto-merge conditions.
 - Explicitly define the `merge-fast`, `merge-skip-oqa-in-oqa-tests`, `merge-skip-obs-tests`, and `merge-skip-extended-tests` labels.
 - Add a strict warning about label abuse and clarify that skipping extended tests should only be used for hotfixes (e.g., `Revert` commits) where MTTR is critical.
+
+## Blocked
+
+- Condition: PR https://github.com/os-autoinst/openQA/pull/7989 carries an open
+  `CHANGES_REQUESTED` review from `os-autoinst-review`. Its blocking finding (the
+  `repomd.xml` poll passing on the previous push's repository) is fixed in
+  `22de6800`; re-review was requested, CI on the new head is still running.
+- Verify: `gh pr view 7989 --json state,reviewDecision,mergeStateStatus,headRefOid`
+- Recorded: 2026-11-27
+- Resume: `/pr-watch 7989 --cycles 4`

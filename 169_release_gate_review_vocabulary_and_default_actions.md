@@ -1,10 +1,17 @@
 # 169: release gate — review vocabulary, carry-over semantics, default actions
 
 Repositories and baselines:
-`openQA` `487b5610c` (2026-02-21, `feature/next`) — primary, upstreamable;
+`openQA` `origin/master` `2ee727890` — primary, upstreamable;
 `os-autoinst-scripts` `22575395` (2026-11-19); `qem-bot` `5d20ab83` (2026-10-26);
-`qem-dashboard` `4fc255e4` (2026-11-18). Branch per task: `feature/169_<slug>`.
+`qem-dashboard` `4fc255e4` (2026-11-18). Branch per task: `feature/169_<slug>`,
+one git worktree per task under `~/local/os-autoinst/oqa-169-<slug>`.
 External counterpart: OSD `openqa.ini` (salt-managed, not checked out locally).
+
+The originally planned openQA baseline `487b5610c` (`feature/next`) does not
+compile: its `lib/OpenQA/BuildResults.pm:9` imports `meta_result` from
+`OpenQA::Jobs::Constants`, which that commit does not export, so every test fails
+at load time. That is the WIP of plan 019, not of this plan; work is based on
+`origin/master` instead.
 
 Scope: make an unreviewed-by-a-human, release-blocking openQA failure visible,
 acted on by automation, and structurally reviewable, and stop rewarding the
@@ -280,6 +287,44 @@ force_result, external gate), `os-autoinst-scripts/README.md` (default action
 policy, budgets), `qem-dashboard/docs/API.md`. Keep the SAP/QE convention (gate
 vocabulary, restart budget, `force_result` witness) in the site policy overlay,
 not in code.
+
+## Progress
+
+| Task | State | Commit | Worktree / notes |
+|---|---|---|---|
+| T1 | done, awaiting review | `200bb0ffd` `fix: carried-over comments are not a review` | `~/local/os-autoinst/oqa-169-carryover`, branch `feature/169_carryover_not_reviewed`, parent `origin/master` |
+| T2 | done, awaiting review | `15d5c9f74` `fix: run the job done hook after carry-over` | `~/local/os-autoinst/oqa-169-hook-on-carryover`, branch `feature/169_hook_on_carryover`, stacked on T1 |
+| T3 | done, awaiting review | `15b16801d` `feat: add a per-group review vocabulary` | `~/local/os-autoinst/oqa-169-review-vocabulary`, branch `feature/169_review_vocabulary`, stacked on T2. Schema version 109 |
+| others | not started | – | – |
+
+T1 verification (2026-11-28): `make tidy`, `make test-checkstyle`, `make test-gitlint`
+clean after the commit; `COVERAGE=1 make test-unit-and-integration
+TESTS="t/17-labels_carry_over.t t/10-tests_overview.t t/api/09-comments.t t/10-jobs.t"`
+plus `t/22-dashboard.t` and `t/api/10-jobgroups.t` pass; `cover` reports 100 % for
+`lib/OpenQA/Schema/Result/Comments.pm` and both branches of the new
+`$review_slot` expression covered in `lib/OpenQA/Schema/ResultSet/Comments.pm`.
+
+T3 verification (2026-11-29): `make tidy`, `make test-checkstyle`, `make test-gitlint`
+clean after the commit (perlcritic's `CodeLayout::RequireTidyCode` disagrees with
+`tools/tidyall` on `t/api/10-jobgroups.t`; formatting the file with the repo
+`.perltidyrc` satisfies both); `t/deploy.t` and `t/44-scripts-initdb.t` pass, i.e.
+the 108→109 upgrade and the 109 deployment apply cleanly; `COVERAGE=1` over
+`t/17-labels_carry_over.t t/api/09-comments.t t/api/10-jobgroups.t
+t/10-tests_overview.t t/10-jobs.t t/22-dashboard.t` passes and `cover` shows 100 %
+for `Result/Comments.pm`, `API/V1/Comment.pm`, `API/V1/JobGroup.pm` and every new
+line of `ResultSet/Comments.pm`. Two implementation notes for later tasks: an API
+check helper must report through `_errors`/`_render_json` instead of rendering
+itself, otherwise the second render stalls the request for ~6 s; and the comment
+form hint is asserted on `comments_ajax`, not on the job page, which loads the
+comments asynchronously.
+
+T2 verification (2026-11-28): `make tidy`, `make test-checkstyle`, `make test-gitlint`
+clean after the commit; `COVERAGE=1 make test-unit-and-integration
+TESTS="t/17-labels_carry_over.t t/10-jobs.t t/api/09-comments.t t/10-tests_overview.t"`
+passes; `cover` shows 100 % for `lib/OpenQA/Schema/Result/Comments.pm` and every new
+line of `carry_over_bugrefs` executed with both values of `$skip_hook`. T2 also
+hoisted the job fixtures of the T1 test into `create_failing_job`/`create_failed_job`
+and asserts the hook script runs end to end through the minion task.
 
 ## Risks
 

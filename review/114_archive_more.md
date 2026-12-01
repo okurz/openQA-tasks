@@ -185,6 +185,46 @@ documented as distinct from `misc_limits.archive_min_free_disk_space_percentage`
   `make check-line-coverage`; full statement coverage of new lines is required.
 - `make test-gitlint` after each commit.
 
+## Deployment and observed effect (verified 2026-11-29)
+
+- PR #7779 merged 2026-11-26 (merge commit `1dbabc4a2`). Deployed package on
+  osd: `openQA-5.1795755868.789af64c-lp160.9979.1`, installed
+  2026-11-27 10:05 UTC; `/usr/share/openqa/lib/OpenQA/Task/Job/Limit.pm`
+  contains `_archive_important_jobs_upfront`.
+- Config from `salt-states-openqa` commit `0d1fb232` (merged `6df8a506`),
+  deployed in `/etc/openqa/openqa.ini.d/openqa-salt.ini`:
+  `archive_important_jobs_min_free_percentage = 16` (same value as
+  `misc_limits.result_cleanup_max_free_percentage`);
+  `archive_keep_free_percentage` / `archive_max_duration` at the defaults
+  5 % / 300 s.
+- `openqa-enqueue-result-cleanup.timer` fires daily at 00:00 UTC, so the phase
+  runs once per day.
+- Observed runs: 2026-11-28 00:00:14 → 00:05:11 archived 1421 jobs;
+  2026-11-29 00:00:15 → 00:05:11 archived 1391 jobs. Both stopped on the 300 s
+  budget, no `Failed to archive job`, no validation failure. Candidate ids
+  advance 15809968 → 16946007 → 17691352, so the flags persist across runs.
+- Storage: results `/var/lib/openqa` 2.28 TB free of 17.59 TB (12.9 %, i.e.
+  below the 16 % trigger); archive 8.28 TB free of 12.09 TB (68 % free).
+  Neither the trigger nor the archive floor is the limit — the wall clock is.
+- **Finding: zero bytes freed so far.** 40 of 40 sampled archived ids have no
+  result dir in `archive/testresults`, i.e. `Jobs::archive` took its
+  `unless -d $normal_result_dir` early return and only set `archived => 1`. The
+  backlog the oldest-first cursor is consuming consists of important jobs whose
+  results are already gone, so A1 is not yet demonstrated.
+- Rate: ~4.6 jobs/s, bounded by `archive_max_duration`; the cursor has to reach
+  jobs that still have result dirs before any space is freed. Bumping
+  `archive_max_duration` would raise the throughput, but not change which jobs
+  are reached.
+- Unrelated pre-existing churn: ~7 500 `archive_job_results` task attempts in a
+  few hours (retry pileup, present before the deploy too — 23 704 in the
+  2026-11-26 log).
+- Follow-up: `archive_max_duration` raised to 1800 s in the site config, not
+  upstream — the 300 s default is a generic guard, the backlog size and the
+  quiet nightly window are osd-specific. MR !1889 in the internal
+  `salt-states-openqa` repository
+  (branch `feature/poo195560_archive_max_duration`, worktree
+  `~/local/worktrees/salt-195560-archiveduration`).
+
 ## Risks and open questions
 
 - While `_limit` runs it holds `limit_results_and_logs_task`, so concurrent
